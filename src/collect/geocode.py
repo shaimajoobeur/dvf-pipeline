@@ -139,7 +139,6 @@ def geocoder(df: pd.DataFrame, cfg: dict, http_cfg: dict, logger) -> pd.DataFram
     resultats = pd.DataFrame(cache.values()).rename(columns={"cle": "geo_cle"})
     sortie = df.merge(resultats, on="geo_cle", how="left").drop(columns=["geo_cle"])
 
-    # Fiabilité : score suffisant ET commune trouvée = commune DVF
     # Fiabilité : score suffisant ET précision au moins à la rue.
     # Pas de test sur la commune : l'API est déjà filtrée par citycode,
     # ce test serait donc toujours vrai.
