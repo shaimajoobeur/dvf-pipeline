@@ -1,0 +1,12 @@
+# Données : versionnées par DVC, pas par Git
+/data/
+*.part
+
+# Logs et environnements
+logs/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env

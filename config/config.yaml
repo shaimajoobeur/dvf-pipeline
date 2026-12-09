@@ -1,0 +1,40 @@
+# Configuration centrale du pipeline DVF (brief E)
+# Modifier ici le département et les années : aucun code à toucher.
+
+dvf:
+  departement: "75"          # code département (ex. "35", "69", "2A")
+  annees: [2025]       # années DVF à collecter
+  # DVF géolocalisées (Etalab) : un CSV.gz par département et par année,
+  # en UTF-8 et séparateur virgule.
+  url_template: "https://files.data.gouv.fr/geo-dvf/latest/csv/{annee}/departements/{departement}.csv.gz"
+  dossier_sortie: "data/raw/dvf"
+
+http:
+  timeout_s: 60              # délai max d'une requête
+  max_retries: 5             # nombre de reprises en cas d'erreur réseau / 429 / 5xx
+  backoff_factor: 2          # attente entre reprises : 2, 4, 8, 16... secondes
+
+logs:
+  dossier: "logs"
+
+nettoyage:
+  entree: "data/raw/dvf"
+  sortie: "data/interim/dvf_clean.parquet"
+  stats: "reports/stats_nettoyage.json"
+  types_locaux: ["Maison", "Appartement"]
+  surface_min_m2: 9          # en dessous : pas un logement (loi Carrez / décence)
+  prix_m2_min: 500           # bornes de plausibilité, à ajuster au département
+  prix_m2_max: 25000
+  filtre_iqr: true           # aberrants relatifs à la commune (Tukey)
+  iqr_k: 1.5
+  iqr_min_ventes: 30         # pas de filtre IQR pour les communes avec trop peu de ventes
+
+geocodage:
+  entree: "data/interim/dvf_clean.parquet"
+  sortie: "data/interim/dvf_geocode.parquet"
+  cache: "data/cache/geocodage_cache.jsonl"
+  url: "https://data.geopf.fr/geocodage/search"
+  requetes_par_seconde: 20   # on reste sous la limite de la Géoplateforme
+  nb_threads: 8
+  score_min: 0.5             # en dessous, le géocodage est jugé non fiable
+  taux_echec_max: 0.05       # au-delà de 5 % d'erreurs réseau, l'étape échoue
