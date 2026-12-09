@@ -1,0 +1,22 @@
+{
+  "data": {
+    "asset": {
+      "id": "21f1b9fc-33f8-4d3b-a796-00762a233914",
+      "name": "ventes_geocodees"
+    },
+    "batch_definition": {
+      "id": "c3083fd0-3b71-49f0-9957-76d3a87f4b57",
+      "name": "complet"
+    },
+    "datasource": {
+      "id": "ed8e4f1e-f3b6-4e1f-9d55-612df297957d",
+      "name": "pipeline_dvf"
+    }
+  },
+  "id": "f83ec86a-73e0-431a-bc0f-b496aa2e4f90",
+  "name": "validation_ventes_geocodees",
+  "suite": {
+    "id": "8ac4d82a-01f4-435f-beed-f524cd3f6cda",
+    "name": "ventes_geocodees"
+  }
+}

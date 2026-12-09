@@ -1,0 +1,20 @@
+{
+  "actions": [
+    {
+      "name": "data_docs",
+      "site_names": [],
+      "type": "update_data_docs"
+    }
+  ],
+  "id": "8a2cc3b6-39d8-440b-af9e-a36f35ae7618",
+  "name": "checkpoint_ventes_geocodees",
+  "result_format": {
+    "result_format": "SUMMARY"
+  },
+  "validation_definitions": [
+    {
+      "id": "f83ec86a-73e0-431a-bc0f-b496aa2e4f90",
+      "name": "validation_ventes_geocodees"
+    }
+  ]
+}
