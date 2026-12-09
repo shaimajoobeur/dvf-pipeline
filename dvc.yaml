@@ -1,0 +1,88 @@
+# Pipeline DVC — reproductible avec : dvc repro
+# Chaque étape déclare ce dont elle dépend (code, données, paramètres)
+# et ce qu'elle produit. DVC ne relance que les étapes dont une dépendance a changé.
+
+stages:
+  collect:
+    cmd: python -m src.collect.collect_dvf
+    deps:
+      - src/collect/collect_dvf.py
+      - src/utils
+    params:
+      - config/config.yaml:
+          - dvf
+    outs:
+      - data/raw/dvf
+
+  clean:
+    cmd: python -m src.transform.clean_dvf
+    deps:
+      - data/raw/dvf
+      - src/transform/clean_dvf.py
+    params:
+      - config/config.yaml:
+          - nettoyage
+    outs:
+      - data/interim/dvf_clean.parquet
+    metrics:
+      - reports/stats_nettoyage.json:
+          cache: false
+
+  geocode:
+    cmd: python -m src.collect.geocode
+    deps:
+      - data/interim/dvf_clean.parquet
+      - src/collect/geocode.py
+      - src/utils
+    params:
+      - config/config.yaml:
+          - geocodage
+    outs:
+      - data/interim/dvf_geocode.parquet
+      # Le cache n'est jamais effacé par DVC (persist) : les adresses déjà
+      # géocodées ne sont pas redemandées à l'API.
+      - data/cache/geocodage_cache.jsonl:
+          persist: true
+
+  validate_geocode:
+    cmd: python -m src.quality.validate --suite ventes_geocodees
+    deps:
+      - data/interim/dvf_geocode.parquet
+      - src/quality/validate.py
+    params:
+      - config/config.yaml:
+          - qualite
+    outs:
+      - reports/qualite/ventes_geocodees.md:
+          cache: false          # versionné dans Git : lisible sur GitHub
+      - reports/qualite/ventes_geocodees.json
+
+  anonymize:
+    cmd: python -m src.transform.anonymize
+    deps:
+      - data/interim/dvf_geocode.parquet
+      - reports/qualite/ventes_geocodees.json   # n'anonymise que des données validées
+      - src/transform/anonymize.py
+    params:
+      - config/config.yaml:
+          - rgpd
+          - qualite.distance_max_m
+    outs:
+      - data/output/dvf_prix_m2.parquet
+    metrics:
+      - reports/stats_rgpd.json:
+          cache: false
+
+  validate_sortie:
+    cmd: python -m src.quality.validate --suite sortie_rgpd
+    deps:
+      - data/output/dvf_prix_m2.parquet
+      - src/quality/validate.py
+    params:
+      - config/config.yaml:
+          - qualite
+          - rgpd.k_anonymat
+    outs:
+      - reports/qualite/sortie_rgpd.md:
+          cache: false
+      - reports/qualite/sortie_rgpd.json

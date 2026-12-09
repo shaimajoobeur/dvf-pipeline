@@ -1,0 +1,11 @@
+{
+  "lignes_brutes": 84440,
+  "ventes_brutes": 40811,
+  "ventes_apres_filtre_nature": 40382,
+  "ventes_un_seul_logement": 29654,
+  "ventes_retirees_valeurs_manquantes_ou_nulles": 215,
+  "ventes_retirees_prix_m2_hors_bornes": 777,
+  "ventes_retirees_aberrantes_iqr_commune": 1459,
+  "ventes_finales": 27203,
+  "taux_conservation": 0.6666
+}

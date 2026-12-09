@@ -1,0 +1,200 @@
+schema: '2.0'
+stages:
+  collect:
+    cmd: python -m src.collect.collect_dvf
+    deps:
+    - path: src/collect/collect_dvf.py
+      hash: md5
+      md5: 2a64c6044229279e10167016e027972d
+      size: 5380
+    - path: src/utils
+      hash: md5
+      md5: 0d1ee59ec9150c772dc957dc5b840ed2.dir
+      size: 2113
+      nfiles: 3
+    params:
+      config/config.yaml:
+        dvf:
+          departement: '75'
+          annees:
+          - 2025
+          url_template: 
+            https://files.data.gouv.fr/geo-dvf/latest/csv/{annee}/departements/{departement}.csv.gz
+          dossier_sortie: data/raw/dvf
+    outs:
+    - path: data/raw/dvf
+      hash: md5
+      md5: b367a8f69d1a4dbe6e72c53d43993d55.dir
+      size: 2056513
+      nfiles: 2
+  clean:
+    cmd: python -m src.transform.clean_dvf
+    deps:
+    - path: data/raw/dvf
+      hash: md5
+      md5: b367a8f69d1a4dbe6e72c53d43993d55.dir
+      size: 2056513
+      nfiles: 2
+    - path: src/transform/clean_dvf.py
+      hash: md5
+      md5: 65711c9e99b65cb8a9a58c7d70075fa9
+      size: 7720
+    params:
+      config/config.yaml:
+        nettoyage:
+          entree: data/raw/dvf
+          sortie: data/interim/dvf_clean.parquet
+          stats: reports/stats_nettoyage.json
+          types_locaux:
+          - Maison
+          - Appartement
+          surface_min_m2: 9
+          prix_m2_min: 500
+          prix_m2_max: 25000
+          filtre_iqr: true
+          iqr_k: 1.5
+          iqr_min_ventes: 30
+    outs:
+    - path: data/interim/dvf_clean.parquet
+      hash: md5
+      md5: a8cb7a0531683c9af940f3e490523bbd
+      size: 1147430
+    - path: reports/stats_nettoyage.json
+      hash: md5
+      md5: 29ace6b1f68c4439477e822930090436
+      size: 348
+  geocode:
+    cmd: python -m src.collect.geocode
+    deps:
+    - path: data/interim/dvf_clean.parquet
+      hash: md5
+      md5: a8cb7a0531683c9af940f3e490523bbd
+      size: 1147430
+    - path: src/collect/geocode.py
+      hash: md5
+      md5: 442180bf006de2768e50dbdecd4268bd
+      size: 6819
+    - path: src/utils
+      hash: md5
+      md5: 0d1ee59ec9150c772dc957dc5b840ed2.dir
+      size: 2113
+      nfiles: 3
+    params:
+      config/config.yaml:
+        geocodage:
+          entree: data/interim/dvf_clean.parquet
+          sortie: data/interim/dvf_geocode.parquet
+          cache: data/cache/geocodage_cache.jsonl
+          url: https://data.geopf.fr/geocodage/search
+          requetes_par_seconde: 20
+          nb_threads: 8
+          score_min: 0.5
+          taux_echec_max: 0.05
+    outs:
+    - path: data/cache/geocodage_cache.jsonl
+      hash: md5
+      md5: 345ee62ffb3cf5b30640270d31101a69
+      size: 4298025
+    - path: data/interim/dvf_geocode.parquet
+      hash: md5
+      md5: cbd80eb6f8c29443c57f23ac632f98e9
+      size: 2171185
+  validate_geocode:
+    cmd: python -m src.quality.validate --suite ventes_geocodees
+    deps:
+    - path: data/interim/dvf_geocode.parquet
+      hash: md5
+      md5: cbd80eb6f8c29443c57f23ac632f98e9
+      size: 2171185
+    - path: src/quality/validate.py
+      hash: md5
+      md5: d80eb8c337050dbff1c691698eb2dd3e
+      size: 11433
+    params:
+      config/config.yaml:
+        qualite:
+          entree: data/interim/dvf_geocode.parquet
+          dossier_rapports: reports/qualite
+          nb_ventes_min: 1000
+          taux_geocodage_fiable_min: 0.95
+          distance_max_m: 150
+          part_sous_distance_min: 0.9
+          prix_m2_median_min: 1000
+          prix_m2_median_max: 20000
+    outs:
+    - path: reports/qualite/ventes_geocodees.json
+      hash: md5
+      md5: 37811d8fb2696c3012f141c9a8feacac
+      size: 21197
+    - path: reports/qualite/ventes_geocodees.md
+      hash: md5
+      md5: ba61b250d9565e5d180f5a8c37a77178
+      size: 1583
+  anonymize:
+    cmd: python -m src.transform.anonymize
+    deps:
+    - path: data/interim/dvf_geocode.parquet
+      hash: md5
+      md5: cbd80eb6f8c29443c57f23ac632f98e9
+      size: 2171185
+    - path: reports/qualite/ventes_geocodees.json
+      hash: md5
+      md5: 37811d8fb2696c3012f141c9a8feacac
+      size: 21197
+    - path: src/transform/anonymize.py
+      hash: md5
+      md5: 0a010aac9108d1914a5d2eb3932d182e
+      size: 6383
+    params:
+      config/config.yaml:
+        qualite.distance_max_m: 150
+        rgpd:
+          entree: data/interim/dvf_geocode.parquet
+          sortie: data/output/dvf_prix_m2.parquet
+          stats: reports/stats_rgpd.json
+          fichier_cle: .secrets/cle_pseudonymisation.txt
+          taille_case_m: 500
+          periode: Q
+          k_anonymat: 5
+          arrondi_prix_m2: 10
+    outs:
+    - path: data/output/dvf_prix_m2.parquet
+      hash: md5
+      md5: b6fa77e8ae65d0d85b1c6e3e9d3b47b4
+      size: 659845
+    - path: reports/stats_rgpd.json
+      hash: md5
+      md5: 74d5fc746c94f0b5676873c3cd47c20b
+      size: 222
+  validate_sortie:
+    cmd: python -m src.quality.validate --suite sortie_rgpd
+    deps:
+    - path: data/output/dvf_prix_m2.parquet
+      hash: md5
+      md5: b6fa77e8ae65d0d85b1c6e3e9d3b47b4
+      size: 659845
+    - path: src/quality/validate.py
+      hash: md5
+      md5: d80eb8c337050dbff1c691698eb2dd3e
+      size: 11433
+    params:
+      config/config.yaml:
+        qualite:
+          entree: data/interim/dvf_geocode.parquet
+          dossier_rapports: reports/qualite
+          nb_ventes_min: 1000
+          taux_geocodage_fiable_min: 0.95
+          distance_max_m: 150
+          part_sous_distance_min: 0.9
+          prix_m2_median_min: 1000
+          prix_m2_median_max: 20000
+        rgpd.k_anonymat: 5
+    outs:
+    - path: reports/qualite/sortie_rgpd.json
+      hash: md5
+      md5: d47a08688ae5f3049321bbcb6b2ff231
+      size: 11111
+    - path: reports/qualite/sortie_rgpd.md
+      hash: md5
+      md5: b30e9086ff9d1adc74d3812c9de41c9b
+      size: 1250

@@ -4,4 +4,5 @@ pyyaml>=6.0
 pyarrow>=14.0
 pytest>=8.0
 great_expectations>=1.5
-# ajoutés aux étapes suivantes : apache-airflow, dvc
+dvc>=3.50
+# Airflow : installé séparément dans WSL (voir README)
