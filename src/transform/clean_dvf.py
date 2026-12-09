@@ -37,7 +37,7 @@ COLONNES_LUES = [
     "adresse_numero", "adresse_suffixe", "adresse_nom_voie", "code_postal",
     "code_commune", "nom_commune", "id_parcelle", "type_local",
     "surface_reelle_bati", "nombre_pieces_principales",
-    "code_nature_culture", "surface_terrain",
+    "code_nature_culture", "surface_terrain", "longitude", "latitude",
 ]
 # Codes : lus en texte pour garder les zéros initiaux ("01400", "2A004"...)
 TYPES_TEXTE = {c: "string" for c in [
@@ -73,6 +73,10 @@ def nettoyer(brut: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, dict]:
     df["surface_reelle_bati"] = en_nombre(df["surface_reelle_bati"])
     df["surface_terrain"] = en_nombre(df["surface_terrain"])
     df["nombre_pieces_principales"] = en_nombre(df["nombre_pieces_principales"])
+    # Coordonnées DVF (centroïde de la parcelle) : gardées uniquement pour
+    # CONTRÔLER le géocodage (distance), supprimées à l'étape RGPD.
+    df["dvf_lon"] = en_nombre(df["longitude"])
+    df["dvf_lat"] = en_nombre(df["latitude"])
     df["date_mutation"] = pd.to_datetime(df["date_mutation"], errors="coerce")
 
     # 1. Ventes uniquement (on écarte échanges, adjudications, VEFA...)
@@ -131,6 +135,7 @@ def nettoyer(brut: pd.DataFrame, cfg: dict) -> tuple[pd.DataFrame, dict]:
         # colonnes d'adresse : nécessaires au géocodage, SUPPRIMÉES à l'étape RGPD
         "adresse_numero", "adresse_suffixe", "adresse_nom_voie",
         "code_postal", "code_commune", "nom_commune", "id_parcelle",
+        "dvf_lon", "dvf_lat",
     ]
     ventes = ventes[colonnes].reset_index(drop=True)
     stats["ventes_finales"] = len(ventes)

@@ -23,7 +23,7 @@ def ligne(idm, type_local, surface, valeur="200000", nature="Vente",
             "code_commune": "35238", "nom_commune": "Rennes", "id_parcelle": parcelle,
             "type_local": type_local, "surface_reelle_bati": surface,
             "nombre_pieces_principales": "3", "code_nature_culture": culture,
-            "surface_terrain": terrain}
+            "surface_terrain": terrain, "longitude": "-1.68", "latitude": "48.11"}
 
 
 def test_nettoyage_regles_metier():
