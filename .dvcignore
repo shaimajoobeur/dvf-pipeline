@@ -1,0 +1,3 @@
+# Fichiers générés par Python : ne doivent pas déclencher de ré-exécution
+__pycache__/
+*.pyc
