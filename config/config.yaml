@@ -48,3 +48,13 @@ qualite:
   part_sous_distance_min: 0.90  # au moins 90 % des ventes à moins de 150 m
   prix_m2_median_min: 1000      # garde-fou : médiane plausible pour la France
   prix_m2_median_max: 20000
+
+rgpd:
+  entree: "data/interim/dvf_geocode.parquet"
+  sortie: "data/output/dvf_prix_m2.parquet"
+  stats: "reports/stats_rgpd.json"
+  fichier_cle: ".secrets/cle_pseudonymisation.txt"   # jamais dans Git
+  taille_case_m: 500        # précision spatiale de la sortie (grille)
+  periode: "Q"              # précision temporelle : trimestre
+  k_anonymat: 5             # au moins 5 ventes par (case, trimestre, type de bien)
+  arrondi_prix_m2: 10       # prix au m² arrondi à 10 € près
