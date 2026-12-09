@@ -1,0 +1,134 @@
+{
+  "expectations": [
+    {
+      "id": "6ad5cb91-d4bd-4cbc-984f-18986ccfc5b2",
+      "kwargs": {
+        "min_value": 1000
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_table_row_count_to_be_between"
+    },
+    {
+      "id": "9f68fe9a-ba1e-450e-a5bc-92d25838f887",
+      "kwargs": {
+        "column_set": [
+          "id_vente",
+          "periode",
+          "annee",
+          "type_local",
+          "code_commune",
+          "case_id",
+          "case_lat",
+          "case_lon",
+          "surface_reelle_bati",
+          "nombre_pieces_principales",
+          "surface_terrain",
+          "prix_m2",
+          "taille_groupe_k"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_table_columns_to_match_set"
+    },
+    {
+      "id": "3bcaa5d4-0c1d-4fbe-8694-5a67810f4d18",
+      "kwargs": {
+        "column": "taille_groupe_k",
+        "min_value": 5.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "4273eb2d-4a68-4169-94b5-2208e32a0fb6",
+      "kwargs": {
+        "column": "periode",
+        "regex": "^\\d{4}Q[1-4]$"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_match_regex"
+    },
+    {
+      "id": "c084e841-8678-4392-82c8-d72897985ffd",
+      "kwargs": {
+        "column": "id_vente",
+        "regex": "^[0-9a-f]{16}$"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_match_regex"
+    },
+    {
+      "id": "b0ff38ae-fda8-4df5-926f-0ed63d7e5394",
+      "kwargs": {
+        "column": "id_vente"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_unique"
+    },
+    {
+      "id": "e4369983-298f-4a7a-b041-bf1ed9797079",
+      "kwargs": {
+        "column": "prix_m2"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "ab2171d0-ef68-4c6f-876b-66f6edcb4479",
+      "kwargs": {
+        "column": "prix_m2",
+        "max_value": 25000.0,
+        "min_value": 500.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "ac646d36-7b84-4cb8-bbfb-120b7c70ffc2",
+      "kwargs": {
+        "column": "prix_m2",
+        "max_value": 20000.0,
+        "min_value": 1000.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_median_to_be_between"
+    },
+    {
+      "id": "04ccda52-0bde-48ef-93b9-1749a63df7bf",
+      "kwargs": {
+        "column": "type_local",
+        "value_set": [
+          "Maison",
+          "Appartement"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_in_set"
+    },
+    {
+      "id": "6c1c6f94-00dd-427a-b419-f39e1ed6c88b",
+      "kwargs": {
+        "column": "case_id"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    }
+  ],
+  "id": "a56f664a-d211-4363-98cb-42dd8c01be86",
+  "meta": {
+    "great_expectations_version": "1.25.0"
+  },
+  "name": "sortie_rgpd",
+  "notes": null
+}

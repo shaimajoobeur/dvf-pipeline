@@ -13,7 +13,8 @@ Si un contrôle échoue, le script sort avec le code 1 : Airflow marque
 la tâche en échec et la suite du pipeline ne s'exécute pas.
 
 Usage :
-    python -m src.quality.validate
+    python -m src.quality.validate                       # avant RGPD
+    python -m src.quality.validate --suite sortie_rgpd   # sortie finale
 """
 import argparse
 import json
@@ -82,6 +83,46 @@ def suite_ventes_geocodees(cfg: dict) -> list:
     ]
 
 
+COLONNES_AUTORISEES_SORTIE = [
+    "id_vente", "periode", "annee", "type_local", "code_commune",
+    "case_id", "case_lat", "case_lon",
+    "surface_reelle_bati", "nombre_pieces_principales", "surface_terrain", "prix_m2",
+]
+
+
+def preparer_sortie(df: pd.DataFrame) -> pd.DataFrame:
+    """Ajoute la taille du groupe (case, période, type) pour contrôler le k-anonymat."""
+    df = df.copy()
+    df["taille_groupe_k"] = df.groupby(["case_id", "periode", "type_local"])[
+        "id_vente"].transform("size")
+    return df
+
+
+def suite_sortie_rgpd(cfg: dict, k: int) -> list:
+    """Contrôles sur le jeu de données final (après RGPD) : le garde-fou de conformité."""
+    return [
+        gxe.ExpectTableRowCountToBeBetween(min_value=cfg["nb_ventes_min"]),
+        # RGPD : EXACTEMENT les colonnes autorisées -> aucune adresse, parcelle,
+        # coordonnée exacte, date exacte ou valeur foncière ne peut sortir
+        gxe.ExpectTableColumnsToMatchSet(
+            column_set=COLONNES_AUTORISEES_SORTIE + ["taille_groupe_k"], exact_match=True),
+        # RGPD : k-anonymat respecté
+        gxe.ExpectColumnValuesToBeBetween(column="taille_groupe_k", min_value=k),
+        # RGPD : période au trimestre, pas de date exacte
+        gxe.ExpectColumnValuesToMatchRegex(column="periode", regex=r"^\d{4}Q[1-4]$"),
+        # RGPD : identifiant pseudonymisé (16 caractères hexadécimaux), unique
+        gxe.ExpectColumnValuesToMatchRegex(column="id_vente", regex=r"^[0-9a-f]{16}$"),
+        gxe.ExpectColumnValuesToBeUnique(column="id_vente"),
+        # Qualité de la cible du futur modèle
+        gxe.ExpectColumnValuesToNotBeNull(column="prix_m2"),
+        gxe.ExpectColumnValuesToBeBetween(column="prix_m2", min_value=500, max_value=25000),
+        gxe.ExpectColumnMedianToBeBetween(column="prix_m2", min_value=cfg["prix_m2_median_min"],
+                                          max_value=cfg["prix_m2_median_max"]),
+        gxe.ExpectColumnValuesToBeInSet(column="type_local", value_set=["Maison", "Appartement"]),
+        gxe.ExpectColumnValuesToNotBeNull(column="case_id"),
+    ]
+
+
 def valider(df: pd.DataFrame, nom: str, expectations: list, projet: str = ".") -> dict:
     """Exécute une suite GX sur un DataFrame et génère les Data Docs."""
     context = gx.get_context(mode="file", project_root_dir=projet)
@@ -145,30 +186,45 @@ def ecrire_rapport(res: dict, dossier: Path, nom: str, extra: dict) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Contrôles qualité GX")
     parser.add_argument("--config", default="config/config.yaml")
+    parser.add_argument("--suite", default="ventes_geocodees",
+                        choices=["ventes_geocodees", "sortie_rgpd"])
     args = parser.parse_args()
     with open(args.config, encoding="utf-8") as f:
         config = yaml.safe_load(f)
     cfg = config["qualite"]
     logger = get_logger("validate", config["logs"]["dossier"])
 
-    df = preparer(pd.read_parquet(cfg["entree"]))
-    extra = {
-        "Ventes contrôlées": len(df),
-        "Distance médiane géocodage ↔ parcelle DVF": f"{df['distance_geo_dvf_m'].median():.0f} m",
-        f"Part à moins de {cfg['distance_max_m']} m":
-            f"{(df['distance_geo_dvf_m'] <= cfg['distance_max_m']).mean():.1%}",
-    }
-    res = valider(df, "ventes_geocodees", suite_ventes_geocodees(cfg))
-    rapport = ecrire_rapport(res, Path(cfg["dossier_rapports"]), "ventes_geocodees", extra)
+    if args.suite == "ventes_geocodees":
+        df = preparer(pd.read_parquet(cfg["entree"]))
+        expectations = suite_ventes_geocodees(cfg)
+        extra = {
+            "Ventes contrôlées": len(df),
+            "Distance médiane géocodage ↔ parcelle DVF":
+                f"{df['distance_geo_dvf_m'].median():.0f} m",
+            f"Part à moins de {cfg['distance_max_m']} m":
+                f"{(df['distance_geo_dvf_m'] <= cfg['distance_max_m']).mean():.1%}",
+        }
+    else:
+        k = config["rgpd"]["k_anonymat"]
+        df = preparer_sortie(pd.read_parquet(config["rgpd"]["sortie"]))
+        expectations = suite_sortie_rgpd(cfg, k)
+        extra = {
+            "Ventes en sortie": len(df),
+            "Colonnes en sortie": ", ".join(c for c in df.columns if c != "taille_groupe_k"),
+            "Taille minimale d'un groupe (k-anonymat)": int(df["taille_groupe_k"].min()),
+        }
+
+    res = valider(df, args.suite, expectations)
+    rapport = ecrire_rapport(res, Path(cfg["dossier_rapports"]), args.suite, extra)
 
     for r in res["results"]:
         if not r["success"]:
             logger.error("ÉCHEC %s sur %s : %s", r["expectation_config"]["type"],
                          r["expectation_config"]["kwargs"].get("column"),
-                         {k: v for k, v in r.get("result", {}).items()
-                          if k in ("observed_value", "unexpected_count", "unexpected_percent")})
+                         {k_: v for k_, v in r.get("result", {}).items()
+                          if k_ in ("observed_value", "unexpected_count", "unexpected_percent")})
     s = res["statistics"]
-    logger.info("%d / %d contrôles réussis — rapport : %s",
+    logger.info("[%s] %d / %d contrôles réussis — rapport : %s", args.suite,
                 s["successful_expectations"], s["evaluated_expectations"], rapport)
     logger.info("Rapport HTML : gx/uncommitted/data_docs/local_site/index.html")
     if not res["success"]:

@@ -1,0 +1,22 @@
+{
+  "data": {
+    "asset": {
+      "id": "cad14cd7-aefa-4bc6-a455-326ccb66d849",
+      "name": "sortie_rgpd"
+    },
+    "batch_definition": {
+      "id": "cf5374dd-72bb-45c6-bab1-a9a6c64bc8dc",
+      "name": "complet"
+    },
+    "datasource": {
+      "id": "ed8e4f1e-f3b6-4e1f-9d55-612df297957d",
+      "name": "pipeline_dvf"
+    }
+  },
+  "id": "b8e966f0-433f-4ff9-9bc3-7649c9ac0b01",
+  "name": "validation_sortie_rgpd",
+  "suite": {
+    "id": "a56f664a-d211-4363-98cb-42dd8c01be86",
+    "name": "sortie_rgpd"
+  }
+}
