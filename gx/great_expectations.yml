@@ -87,11 +87,11 @@ fluent_datasources:
     assets:
       sortie_rgpd:
         type: dataframe
-        id: cad14cd7-aefa-4bc6-a455-326ccb66d849
+        id: ce7d36b9-1af6-478b-a390-6e564b400805
         batch_metadata: {}
         batch_definitions:
           complet:
-            id: cf5374dd-72bb-45c6-bab1-a9a6c64bc8dc
+            id: acaafb39-9064-4e99-89a3-b929a9b0a660
             partitioner:
 analytics_enabled:
 data_context_id: 5c3bb6fb-f10a-4373-925c-b6ff992de49c

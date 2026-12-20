@@ -1,4 +1,4 @@
-# Données : versionnées par DVC, pas par Git
+# Données : jamais dans Git (données personnelles) — versionnées par DVC
 /data/
 *.part
 
@@ -13,7 +13,6 @@ __pycache__/
 
 # great_expectations : résultats et rapports HTML générés (la config gx/ est versionnée)
 gx/uncommitted/
-reports/qualite/*.json
 
 # Clé de pseudonymisation : secret, jamais versionné
 .secrets/
