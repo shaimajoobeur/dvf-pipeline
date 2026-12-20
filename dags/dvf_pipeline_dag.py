@@ -54,4 +54,10 @@ with DAG(
         cwd=str(PROJECT_DIR),
     )
 
-    collecte_dvf >> nettoyage_dvf >> geocodage_api >> validation_qualite >> ecriture_sortie_rgpd
+    controle_sortie_rgpd = BashOperator(
+        task_id="controle_sortie_rgpd",
+        bash_command="python -m src.quality.validate --suite sortie_rgpd",
+        cwd=str(PROJECT_DIR),
+    )
+
+    collecte_dvf >> nettoyage_dvf >> geocodage_api >> validation_qualite >> ecriture_sortie_rgpd >> controle_sortie_rgpd
